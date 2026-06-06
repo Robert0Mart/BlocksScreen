@@ -15,7 +15,7 @@ User=blocks
 Group=blocksscreen
 SupplementaryGroups=blocksscreen
 WorkingDirectory=BS_DIR
-Environment= "BS_XCLIENT=BSENV/bin/python3.11 BS_DIR/BlocksScreen/BlocksScreen.py" BACKEND=BS_BACKEND
+Environment= "BS_XCLIENT=BSENV/bin/python3.11 BS_DIR/BlocksScreen/launcher.py" BACKEND=BS_BACKEND
 ExecStart="BS_DIR/scripts/BlocksScreen-start.sh"
 UtmpIdentifier=tty7
 UtmpMode=user

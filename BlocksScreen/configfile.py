@@ -393,9 +393,10 @@ class BlocksScreenConfig:
                     line = line[: re_match.start()]
                     if not line:
                         continue
-                # remove leading and trailing white spaces
-                line = re.sub(r"\s*([:=])\s*", r"\1 ", line)
-                line = re.sub(r"=", r":", line)
+                # Normalize only the key-value separator (first : or =).
+                # The previous approach replaced every colon in the line, which
+                # corrupted values that contain colons (e.g. URLs like https://).
+                line = re.sub(r"^(\w[\w\-]*)\s*[=:]\s*", r"\1: ", line)
                 # find the beginning of sections
                 section_match = re.compile(r"[^\s]*\[([^]]+)\]")
                 match_sec = re.match(section_match, line)  #

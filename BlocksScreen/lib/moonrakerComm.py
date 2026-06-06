@@ -164,6 +164,23 @@ class MoonWebSocket(QtCore.QObject, threading.Thread):
                 self._wst.join()
             logger.info("Websocket closed")
 
+    @QtCore.pyqtSlot(str, int, name="switch-server")
+    def switch_server(self, host: str, port: int) -> None:
+        """Tear down the current connection and reconnect to a different host/port."""
+        if host == self._host and port == self._port:
+            return
+        logger.info("Switching server from %s:%s to %s:%s", self._host, self._port, host, port)
+        if hasattr(self, "_retry_timer"):
+            self._retry_timer.stopTimer()
+        self.wb_disconnect()
+        self._host = host
+        self._port = port
+        self._moonRest = MoonRest(host=self._host, port=self._port)
+        self._reconnect_count = 0
+        self.connected = False
+        self.connecting = False
+        self.try_connection()
+
     def on_error(self, *args) -> None:
         """Websocket error callback"""
         # First argument is ws second is error message

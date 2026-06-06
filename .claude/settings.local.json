@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C /home/levi/pi-files/BlocksScreen remote -v)",
+      "Bash(git -C /home/levi/pi-files/BlocksScreen branch -a)",
+      "Bash(python -c \"from PyQt6.QtCore import QSettings; s = QSettings\\('BlocksScreen','test'\\); print\\(s.fileName\\(\\)\\)\")",
+      "Bash(python3 -c \"import ast; ast.parse\\(open\\('launcher.py'\\).read\\(\\)\\); print\\('OK'\\)\")"
+    ]
+  }
+}

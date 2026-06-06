@@ -17,6 +17,7 @@ from lib.panels.utilitiesTab import UtilitiesTab
 from lib.panels.widgets.basePopup import BasePopup
 from lib.panels.widgets.cancelPage import CancelPage
 from lib.panels.widgets.connectionPage import ConnectionPage
+from lib.panels.widgets.launcher_overlay import LauncherOverlay
 from lib.panels.widgets.loadWidget import LoadingOverlayWidget
 from lib.panels.widgets.notificationPage import NotificationPage
 from lib.panels.widgets.updatePage import UpdatePage
@@ -286,6 +287,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.printPanel.call_cancel_panel.connect(self.handle_cancel_print)
 
         self.print_status = "idle"
+
+        self._launcher_overlay = LauncherOverlay(self)
+        self._launcher_overlay.show()
+
+        self._config_watcher = QtCore.QFileSystemWatcher([str(self.config.configfile)], self)
+        self._config_watcher.fileChanged.connect(self._on_config_file_changed)
 
         if self.config.has_section("server"):
             self.bo_ws_startup.emit()
@@ -576,6 +583,25 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ws.start()
         self.ws.try_connection()
 
+    @QtCore.pyqtSlot(str, name="on-config-file-changed")
+    def _on_config_file_changed(self, path: str) -> None:
+        """Reload config and hotswitch to a new server if host/port changed."""
+        # Re-add because some editors do an atomic rename that removes the watch
+        self._config_watcher.addPath(path)
+        try:
+            self.config.load_config()
+        except Exception as e:
+            _logger.warning("Failed to reload config after file change: %s", e)
+            return
+        server = self.config.get_section("server", fallback=None)
+        if server is None:
+            return
+        new_host = server.get("host", default="localhost")
+        new_port = server.getint("port", default=7125)
+        if new_host != self.ws._host or new_port != self.ws._port:
+            _logger.info("Server config changed, switching to %s:%s", new_host, new_port)
+            self.ws.switch_server(new_host, new_port)
+
     def messageReceivedEvent(self, event: events.WebSocketMessageReceived) -> None:
         """Helper method that handles dispatching websocket
         event messages to their respective handlers
@@ -856,6 +882,16 @@ class MainWindow(QtWidgets.QMainWindow):
         """Sets header nozzle diameter text label"""
         self.ui.nozzle_size_icon.setText(f"{diam}mm")
         self.ui.nozzle_size_icon.update()
+
+    def showEvent(self, event: QtGui.QShowEvent | None) -> None:
+        """Re-position and raise the launcher overlay after the window appears."""
+        super().showEvent(event)
+        self._launcher_overlay.reposition()
+
+    def resizeEvent(self, event: QtGui.QResizeEvent | None) -> None:
+        """Keep the launcher overlay pinned to the bottom-left corner."""
+        super().resizeEvent(event)
+        self._launcher_overlay.reposition()
 
     def closeEvent(self, a0: QtGui.QCloseEvent | None) -> None:
         """Handles GUI closing"""
